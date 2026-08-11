@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ParallaxBackground from '../components/ParallaxBackground';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink } from 'lucide-react';
 import Calculator from '../assets/gadgets/Calculator.png';
+import Spreadsheet from '../assets/gadgets/Spreadsheet.png';
 import Camera from '../assets/gadgets/Camera.png';
 import Keyboard from '../assets/gadgets/Keyboard.png';
 import Soda from '../assets/gadgets/Soda.png';
@@ -13,11 +14,19 @@ import EdTech from '../assets/gadgets/EdTech.png';
 
 // Placeholder data structure for gadgets
 // You can replace these with actual image paths when you generate them
+type GadgetAction = {
+  label: string;
+  href: string;
+  icon: 'download' | 'external';
+  download?: boolean;
+};
+
 type Gadget = {
   id: number;
   name: string;
   image: string;
   description: string;
+  actions?: GadgetAction[];
 };
 
 const Gadgets: React.FC = () => {
@@ -28,6 +37,16 @@ const Gadgets: React.FC = () => {
 
   // Placeholder gadgets - replace with your actual images
   const gadgets: Gadget[] = [
+    {
+      id: 9,
+      name: 'Spreadsheet',
+      image: Spreadsheet,
+      description: 'A React spreadsheet I built. Dollar formatting, keyboard navigation, undo/redo, and localStorage persistence.',
+      actions: [
+        { label: 'View Demo', href: '/demo/react-spreadsheet/', icon: 'external' },
+        { label: 'Download ZIP', href: '/demo/react-interview-carl.zip', icon: 'download', download: true },
+      ],
+    },
     { id: 6, name: 'Computer', image: Computer, description: 'I love to code' },
     { id: 3, name: 'MIDI Keyboard', image: Keyboard, description: 'I love music composition. I can contribute as a guitarist, pianist, or violinist.' },
 
@@ -171,6 +190,36 @@ const Gadgets: React.FC = () => {
               >
                 {selectedGadget.description}
               </motion.p>
+
+              {selectedGadget.actions && (
+                <motion.div
+                  className="mb-6 flex flex-wrap justify-center gap-4"
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.4 }}
+                >
+                  {selectedGadget.actions.map((action) => (
+                    <motion.a
+                      key={action.label}
+                      href={action.href}
+                      {...(action.download
+                        ? { download: true }
+                        : { target: '_blank', rel: 'noopener noreferrer' })}
+                      className="flex items-center gap-2 border-4 bg-[var(--panel)] px-4 py-3 text-[0.6rem]"
+                      style={{
+                        fontFamily: '"Press Start 2P", cursive',
+                        borderColor: themeColor,
+                        color: themeColor,
+                      }}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      {action.icon === 'download' ? <Download size={16} /> : <ExternalLink size={16} />}
+                      {action.label.toUpperCase()}
+                    </motion.a>
+                  ))}
+                </motion.div>
+              )}
 
               <motion.div
                 className="p-6"

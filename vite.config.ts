@@ -74,6 +74,31 @@ const localApiPlugin = (): Plugin => ({
   },
 });
 
+// Serve index.html for statically exported demo apps under public/demo/ (e.g.
+// /demo/react-spreadsheet/). Vite's SPA fallback would otherwise swallow
+// these directory URLs; Vercel handles them via explicit rewrites in vercel.json.
+const demoIndexMiddleware = (req: IncomingMessage, _res: ServerResponse, next: () => void) => {
+  const path = req.url?.split('?')[0] ?? '';
+  if (path.startsWith('/demo/')) {
+    if (path.endsWith('/')) {
+      req.url = `${path}index.html`;
+    } else if (!path.split('/').pop()?.includes('.')) {
+      req.url = `${path}/index.html`;
+    }
+  }
+  next();
+};
+
+const demoIndexPlugin = (): Plugin => ({
+  name: 'demo-directory-index',
+  configureServer(server) {
+    server.middlewares.use(demoIndexMiddleware);
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(demoIndexMiddleware);
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -83,7 +108,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/', // Explicitly set base path for GitHub Pages with custom domain
-    plugins: [react(), localApiPlugin()],
+    plugins: [react(), localApiPlugin(), demoIndexPlugin()],
     optimizeDeps: {
       exclude: ['lucide-react'],
     },

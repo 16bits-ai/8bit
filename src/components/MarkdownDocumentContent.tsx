@@ -1,12 +1,74 @@
+import CycleFlow from './patternize/CycleFlow';
+
+interface CycleEdge {
+  source: string;
+  target: string;
+  label?: string;
+  color?: string;
+  animated?: boolean;
+}
+interface CycleNode {
+  id: string;
+  color?: string;
+}
+
+// Matches the embedded JSX wrappers used in document content (<CycleFlow>, <div>, <p>, <iframe>).
+const embedTagRegex = /^<\/?(?:CycleFlow|div|p|iframe)(?:[\s/>]|$)/i;
+
+// Link targets may contain balanced parentheses — e.g. Wikipedia's `Echo_chamber_(media)`.
+// A plain [^)]+ stops at the first ')' and silently truncates the URL.
+const urlPattern = '(?:[^()]|\\([^()]*\\))+';
+const linkPattern = `\\[[^\\]]+\\]\\(${urlPattern}\\)`;
+const imageLineRegex = new RegExp(`^!\\[([^\\]]*)\\]\\((${urlPattern})\\)$`);
+
+// Pull a JS array literal (e.g. `edges={[ ... ]}`) out of an embedded <CycleFlow> tag.
+const extractArrayLiteral = (jsx: string, name: string): unknown[] => {
+  const keyIdx = jsx.indexOf(`${name}={`);
+  if (keyIdx === -1) return [];
+  const open = jsx.indexOf('[', keyIdx);
+  if (open === -1) return [];
+  let depth = 0;
+  for (let i = open; i < jsx.length; i += 1) {
+    if (jsx[i] === '[') depth += 1;
+    else if (jsx[i] === ']') {
+      depth -= 1;
+      if (depth === 0) {
+        const literal = jsx.slice(open, i + 1);
+        try {
+          // Document content is authored in-repo (compiled into the bundle), not
+          // user input, so evaluating these literal arrays is safe here.
+          return new Function(`return (${literal});`)() as unknown[];
+        } catch {
+          return [];
+        }
+      }
+    }
+  }
+  return [];
+};
+
+const parseCycleFlowProps = (jsx: string) => {
+  const num = (name: string) => {
+    const match = jsx.match(new RegExp(`${name}=\\{(\\d+)\\}`));
+    return match ? Number(match[1]) : undefined;
+  };
+  return {
+    width: num('width'),
+    height: num('height'),
+    edges: extractArrayLiteral(jsx, 'edges') as CycleEdge[],
+    nodes: extractArrayLiteral(jsx, 'nodes') as CycleNode[],
+  };
+};
+
 const videoExtensions = ['.mp4', '.mov', '.webm', '.avi', '.mkv'];
 
 const isVideoSource = (src: string) => videoExtensions.some((extension) => src.toLowerCase().split('?')[0].endsWith(extension));
 
 const renderInline = (text: string) => {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
+  const parts = text.split(new RegExp(`(\\*\\*[^*]+\\*\\*|\`[^\`]+\`|${linkPattern})`, 'g'));
 
   return parts.map((part, index) => {
-    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    const linkMatch = part.match(new RegExp(`^\\[([^\\]]+)\\]\\((${urlPattern})\\)$`));
     if (linkMatch) {
       return (
         <a key={index} href={linkMatch[2]} className="underline hover:text-[var(--ink)]">
@@ -62,10 +124,11 @@ const MarkdownDocumentContent = ({ markdown, compact = false }: MarkdownDocument
     while (
       index < lines.length &&
       lines[index].trim() &&
+      !embedTagRegex.test(lines[index].trim()) &&
       !lines[index].startsWith('#') &&
       !lines[index].startsWith('>') &&
       !lines[index].startsWith('```') &&
-      !lines[index].match(/^!\[[^\]]*\]\([^)]+\)$/) &&
+      !imageLineRegex.test(lines[index]) &&
       !lines[index].match(/^[-*]\s+/) &&
       !lines[index].match(/^\d+\.\s+/) &&
       !(lines[index].includes('|') && index + 1 < lines.length && isTableDivider(lines[index + 1]))
@@ -122,7 +185,7 @@ const MarkdownDocumentContent = ({ markdown, compact = false }: MarkdownDocument
       continue;
     }
 
-    const image = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    const image = trimmed.match(imageLineRegex);
     if (image) {
       const src = image[2];
       nodes.push(
@@ -166,7 +229,7 @@ const MarkdownDocumentContent = ({ markdown, compact = false }: MarkdownDocument
                 <tr key={rowIndex} className="border-t border-[var(--accent)]">
                   {row.map((cell, cellIndex) => (
                     <td key={`${rowIndex}-${cellIndex}`} className="p-3 align-top text-[var(--accent)]">
-                      {cell.match(/^!\[[^\]]*\]\([^)]+\)$/) ? (
+                      {imageLineRegex.test(cell) ? (
                         <MarkdownDocumentContent markdown={cell} compact={compact} />
                       ) : (
                         renderInline(cell)
@@ -219,6 +282,64 @@ const MarkdownDocumentContent = ({ markdown, compact = false }: MarkdownDocument
           {renderInline(quote.join(' '))}
         </blockquote>
       );
+      continue;
+    }
+
+    // Embedded JSX (patternize visualizations and their layout wrappers).
+    if (embedTagRegex.test(trimmed)) {
+      if (/^<iframe/i.test(trimmed)) {
+        const src = trimmed.match(/\ssrc=["']([^"']+)["']/i)?.[1] ?? '';
+        // Only YouTube embeds are rendered; any other source is dropped rather than injected.
+        if (/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[\w-]+/.test(src)) {
+          nodes.push(
+            <div key={nodes.length} className="my-6 aspect-video w-full">
+              <iframe
+                src={src}
+                title="Embedded video"
+                loading="lazy"
+                allowFullScreen
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                className="h-full w-full border-2 border-[var(--accent)] bg-[var(--panel)]"
+              />
+            </div>
+          );
+        }
+        index += 1;
+        continue;
+      }
+
+      if (trimmed.includes('<CycleFlow')) {
+        const buffer: string[] = [];
+        while (index < lines.length) {
+          buffer.push(lines[index]);
+          const closed = lines[index].trim().endsWith('/>');
+          index += 1;
+          if (closed) break;
+        }
+        const { width, height, edges, nodes: flowNodes } = parseCycleFlowProps(buffer.join('\n'));
+        if (edges.length) {
+          nodes.push(
+            <div key={nodes.length} className="my-6 flex justify-center overflow-x-auto">
+              <CycleFlow width={width} height={height} edges={edges} nodes={flowNodes} />
+            </div>
+          );
+        }
+        continue;
+      }
+
+      const paragraphMatch = trimmed.match(/^<p>([\s\S]*?)<\/p>$/i);
+      if (paragraphMatch) {
+        nodes.push(
+          <p key={nodes.length} className={paragraphClass}>
+            {renderInline(paragraphMatch[1])}
+          </p>
+        );
+        index += 1;
+        continue;
+      }
+
+      // Layout-only wrapper tags (<div>, </div>) — skip without echoing raw markup.
+      index += 1;
       continue;
     }
 

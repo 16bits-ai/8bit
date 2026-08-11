@@ -8,6 +8,16 @@ import marioBlock from '../assets/items/mario-block.gif';
 import brick from '../assets/items/brick.png';
 import { levels, getAllEventImages, type Event } from '../data/levels';
 
+// Collision ranges in world-percent (percent of the rendered background width)
+const BLOCK_HIT_RANGE = 2;
+const NPC_HIT_RANGE = 2.5;
+
+// Level data was authored under the old scrolling model, where an object at
+// `position` was reached when the character's progress hit position / 2
+// (character and object closed in on each other at equal speed). Halving keeps
+// every existing level's pacing and reachability intact (max position 160 -> 80).
+const toWorldPercent = (position: number) => position / 2;
+
 const Game: React.FC = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -41,6 +51,26 @@ const Game: React.FC = () => {
   const currentLevelRef = useRef(currentLevel);
   const [bouncingBlocks, setBouncingBlocks] = useState<Set<number>>(new Set());
 
+  // Viewport size and background aspect ratio drive the world coordinate system.
+  const [viewport, setViewport] = useState({ vw: window.innerWidth, vh: window.innerHeight });
+  const [bgAspect, setBgAspect] = useState(3);
+
+  // The background renders at `auto 100%`, so its width = aspect x viewport height.
+  // All positions (character, blocks, NPCs) live in world space — percent of the
+  // rendered background width — so objects stay pinned to the scenery on every
+  // screen size. The camera follows the character and clamps at the level edges.
+  const worldWidth = Math.max(bgAspect * viewport.vh, 1);
+  const charWorldX = (characterPosition / 100) * worldWidth;
+  const cameraX = Math.min(
+    Math.max(charWorldX - viewport.vw * 0.4, 0),
+    Math.max(worldWidth - viewport.vw, 0)
+  );
+
+  // Walking step per 16ms tick, in world-percent. Scaled by how much of the
+  // world fits on one screen so on-screen speed feels similar on all devices.
+  const stepRef = useRef(0.5);
+  stepRef.current = Math.min(0.5, Math.max(0.15, viewport.vw / worldWidth));
+
   // Helper function to check if a file is a video
   const isVideoFile = (src: string): boolean => {
     const videoExtensions = ['.mp4', '.mov', '.webm', '.avi', '.mkv'];
@@ -62,6 +92,37 @@ const Game: React.FC = () => {
     });
   }, []);
 
+  // Shared movement loop — used by both keyboard and touch controls
+  const startMovement = () => {
+    if (movementIntervalRef.current) return;
+    movementIntervalRef.current = setInterval(() => {
+      const step = stepRef.current;
+      if (keysPressed.current.has('right')) {
+        setCharacterPosition((prev) => {
+          const newPos = Math.min(prev + step, 100);
+          characterPositionRef.current = newPos;
+          return newPos;
+        });
+      }
+      if (keysPressed.current.has('left')) {
+        setCharacterPosition((prev) => {
+          const newPos = Math.max(prev - step, 0);
+          characterPositionRef.current = newPos;
+          return newPos;
+        });
+      }
+    }, 16); // ~60fps for smooth movement
+  };
+
+  // World-space check (via refs) — used by jump handlers to pick jump height
+  const isUnderAnyBlock = () => {
+    const currentLevelData = levels[currentLevelRef.current];
+    if (!currentLevelData) return false;
+    return currentLevelData.blocks.some(
+      (block) => Math.abs(characterPositionRef.current - toWorldPercent(block.position)) <= BLOCK_HIT_RANGE
+    );
+  };
+
   useEffect(() => {
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -78,38 +139,15 @@ const Game: React.FC = () => {
       if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && !isJumping) {
         e.preventDefault();
         setIsJumping(true);
-        // Check if under block using current values from refs
-        const currentLevelData = levels[currentLevelRef.current];
-        const isUnderBlock = currentLevelData ? currentLevelData.blocks.some((block) => {
-          const characterViewportPos = characterPositionRef.current;
-          const blockViewportPos = block.position - characterPositionRef.current;
-          const distance = Math.abs(characterViewportPos - blockViewportPos);
-          return distance <= 5;
-        }) : false;
-        const jumpDuration = isUnderBlock ? 300 : 600;
+        const jumpDuration = isUnderAnyBlock() ? 300 : 600;
         setTimeout(() => {
           setIsJumping(false);
         }, jumpDuration);
       }
 
       // Start continuous movement if not already running
-      if (!movementIntervalRef.current && (keysPressed.current.has('left') || keysPressed.current.has('right'))) {
-        movementIntervalRef.current = setInterval(() => {
-          if (keysPressed.current.has('right')) {
-            setCharacterPosition((prev) => {
-              const newPos = Math.min(prev + 0.5, 100);
-              characterPositionRef.current = newPos;
-              return newPos;
-            });
-          }
-          if (keysPressed.current.has('left')) {
-            setCharacterPosition((prev) => {
-              const newPos = Math.max(prev - 0.5, 0);
-              characterPositionRef.current = newPos;
-              return newPos;
-            });
-          }
-        }, 16); // ~60fps for smooth movement
+      if (keysPressed.current.has('left') || keysPressed.current.has('right')) {
+        startMovement();
       }
     };
 
@@ -140,6 +178,31 @@ const Game: React.FC = () => {
       }
     };
   }, [isJumping]);
+
+  // Track viewport size so world coordinates stay correct on resize/rotation
+  useEffect(() => {
+    const handleResize = () => setViewport({ vw: window.innerWidth, vh: window.innerHeight });
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Measure the current level's background aspect ratio (drives world width)
+  useEffect(() => {
+    const background = levels[currentLevel]?.background;
+    if (!background) return;
+    const img = new Image();
+    img.src = background;
+    const apply = () => {
+      if (img.naturalWidth && img.naturalHeight) {
+        setBgAspect(img.naturalWidth / img.naturalHeight);
+      }
+    };
+    if (img.complete) apply();
+    else img.onload = apply;
+    return () => {
+      img.onload = null;
+    };
+  }, [currentLevel]);
 
   // Save current level to localStorage whenever it changes
   useEffect(() => {
@@ -239,14 +302,10 @@ const Game: React.FC = () => {
     const currentLevelData = levels[currentLevel];
     if (!currentLevelData) return false;
 
-    // Check if character is horizontally aligned with any block
-    return currentLevelData.blocks.some((block) => {
-      const characterViewportPos = characterPosition;
-      const blockViewportPos = block.position - characterPosition;
-      const distance = Math.abs(characterViewportPos - blockViewportPos);
-      // Character is under block if horizontally aligned (within 5% distance)
-      return distance <= 5;
-    });
+    // Character is under a block when horizontally aligned in world space
+    return currentLevelData.blocks.some(
+      (block) => Math.abs(characterPosition - toWorldPercent(block.position)) <= BLOCK_HIT_RANGE
+    );
   };
 
   // Check for block collisions
@@ -259,21 +318,14 @@ const Game: React.FC = () => {
     currentLevelData.blocks.forEach((block, index) => {
       const blockIndex = currentLevel * 100 + index; // Unique index across levels
       
-      // Calculate viewport positions for collision detection
-      // Character viewport position: characterPosition%
-      // Block viewport position: block.position - characterPosition (1:1 movement)
-      const characterViewportPos = characterPosition;
-      const blockViewportPos = block.position - characterPosition;
-      
-      // Check if character is near block position and jumping (in viewport coordinates)
-      const distance = Math.abs(characterViewportPos - blockViewportPos);
-      if (distance <= 5 && !hitBlocks.has(blockIndex)) {
+      // Character and block positions live in the same world space (percent of
+      // background width), so the collision check is a plain distance
+      const distance = Math.abs(characterPosition - toWorldPercent(block.position));
+      if (distance <= BLOCK_HIT_RANGE && !hitBlocks.has(blockIndex)) {
         // Check if under block to determine jump duration
-        const isUnderBlock = currentLevelData.blocks.some((b) => {
-          const charPos = characterPosition;
-          const blockPos = b.position - characterPosition;
-          return Math.abs(charPos - blockPos) <= 5;
-        });
+        const isUnderBlock = currentLevelData.blocks.some(
+          (b) => Math.abs(characterPosition - toWorldPercent(b.position)) <= BLOCK_HIT_RANGE
+        );
         const jumpDuration = isUnderBlock ? 300 : 600;
         // Peak of jump is approximately at 40-50% of jump duration
         const peakDelay = jumpDuration * 0.45;
@@ -314,14 +366,9 @@ const Game: React.FC = () => {
       
       const npcIndex = currentLevel * 100 + index; // Unique index across levels
       
-      // Calculate viewport positions for collision detection
-      const characterViewportPos = characterPosition;
-      const npcViewportPos = npc.position - characterPosition;
-      
-      // Check if character is close to NPC (in viewport coordinates)
-      // Using a slightly larger distance than blocks since NPCs are on the ground
-      const distance = Math.abs(characterViewportPos - npcViewportPos);
-      if (distance <= 8 && !hitNPCs.has(npcIndex)) {
+      // World-space distance; slightly larger range than blocks since NPCs are on the ground
+      const distance = Math.abs(characterPosition - toWorldPercent(npc.position));
+      if (distance <= NPC_HIT_RANGE && !hitNPCs.has(npcIndex)) {
         setHitNPCs((prev) => new Set(prev).add(npcIndex));
         setCurrentEvent(npc.event);
         setCurrentImageIndex(0);
@@ -364,52 +411,14 @@ const Game: React.FC = () => {
   // Mobile button handlers
   const handleMoveLeft = () => {
     setFacingDirection('left');
-    if (!keysPressed.current.has('left')) {
-      keysPressed.current.add('left');
-      if (!movementIntervalRef.current) {
-        movementIntervalRef.current = setInterval(() => {
-          if (keysPressed.current.has('right')) {
-            setCharacterPosition((prev) => {
-              const newPos = Math.min(prev + 0.5, 100);
-              characterPositionRef.current = newPos;
-              return newPos;
-            });
-          }
-          if (keysPressed.current.has('left')) {
-            setCharacterPosition((prev) => {
-              const newPos = Math.max(prev - 0.5, 0);
-              characterPositionRef.current = newPos;
-              return newPos;
-            });
-          }
-        }, 16);
-      }
-    }
+    keysPressed.current.add('left');
+    startMovement();
   };
 
   const handleMoveRight = () => {
     setFacingDirection('right');
-    if (!keysPressed.current.has('right')) {
-      keysPressed.current.add('right');
-      if (!movementIntervalRef.current) {
-        movementIntervalRef.current = setInterval(() => {
-          if (keysPressed.current.has('right')) {
-            setCharacterPosition((prev) => {
-              const newPos = Math.min(prev + 0.5, 100);
-              characterPositionRef.current = newPos;
-              return newPos;
-            });
-          }
-          if (keysPressed.current.has('left')) {
-            setCharacterPosition((prev) => {
-              const newPos = Math.max(prev - 0.5, 0);
-              characterPositionRef.current = newPos;
-              return newPos;
-            });
-          }
-        }, 16);
-      }
-    }
+    keysPressed.current.add('right');
+    startMovement();
   };
 
   const handleStopLeft = () => {
@@ -431,15 +440,7 @@ const Game: React.FC = () => {
   const handleJump = () => {
     if (!isJumping) {
       setIsJumping(true);
-      // Check if under block using current values from refs
-      const currentLevelData = levels[currentLevelRef.current];
-      const isUnderBlock = currentLevelData ? currentLevelData.blocks.some((block) => {
-        const characterViewportPos = characterPositionRef.current;
-        const blockViewportPos = block.position - characterPositionRef.current;
-        const distance = Math.abs(characterViewportPos - blockViewportPos);
-        return distance <= 5;
-      }) : false;
-      const jumpDuration = isUnderBlock ? 300 : 600;
+      const jumpDuration = isUnderAnyBlock() ? 300 : 600;
       setTimeout(() => {
         setIsJumping(false);
       }, jumpDuration);
@@ -462,7 +463,7 @@ const Game: React.FC = () => {
           backgroundImage: `url(${level.background})`,
           backgroundRepeat: 'no-repeat',
           backgroundSize: 'auto 100%',
-          backgroundPosition: `${characterPosition}% center`,
+          backgroundPosition: `${-cameraX}px center`,
         }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -529,7 +530,7 @@ const Game: React.FC = () => {
       <motion.div
         className="absolute bottom-24 z-30"
         style={{
-          left: `${Math.min(characterPosition, 80)}%`,
+          left: `${charWorldX - cameraX}px`,
         }}
         animate={{
           y: isJumping ? (checkIsUnderBlock() ? -38 : -80) : 0,
@@ -559,16 +560,15 @@ const Game: React.FC = () => {
         const isHit = hitBlocks.has(blockIndex);
         const isBouncing = bouncingBlocks.has(blockIndex);
         
-        // Calculate block position - blocks are fixed in world coordinates and move with background
-        // Background and character move 1:1, so block viewport position = world position - character position
-        const blockViewportPosition = block.position - characterPosition;
-        
+        // Blocks are pinned to the background: world position minus camera scroll
+        const blockScreenX = (toWorldPercent(block.position) / 100) * worldWidth - cameraX;
+
         return (
           <motion.div
             key={`block-${currentLevel}-${index}`}
             className="absolute z-25"
             style={{
-              left: `${blockViewportPosition}%`,
+              left: `${blockScreenX}px`,
               bottom: '200px', // Higher up, requires jumping to reach
               transform: 'translateX(-50%)'
             }}
@@ -596,15 +596,15 @@ const Game: React.FC = () => {
 
       {/* Render NPCs */}
       {level.npcs && level.npcs.map((npc, index) => {
-        // Calculate NPC viewport position - NPCs are fixed in world coordinates and move with background
-        const npcViewportPosition = npc.position - characterPosition;
-        
+        // NPCs are pinned to the background: world position minus camera scroll
+        const npcScreenX = (toWorldPercent(npc.position) / 100) * worldWidth - cameraX;
+
         return (
           <div
             key={`npc-${currentLevel}-${index}`}
             className="absolute bottom-24 z-30"
             style={{
-              left: `${npcViewportPosition}%`,
+              left: `${npcScreenX}px`,
               transform: 'translateX(-50%)'
             }}
           >
