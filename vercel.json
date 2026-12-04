@@ -1,14 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/demo/react-spreadsheet",
-      "destination": "/demo/react-spreadsheet/index.html"
-    },
-    {
-      "source": "/demo/react-spreadsheet/",
-      "destination": "/demo/react-spreadsheet/index.html"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

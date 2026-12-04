@@ -5,6 +5,7 @@ import mcgillLogo from '../assets/projects/McGill.png';
 import tableauLogo from '../assets/projects/Tableau.png';
 import stanfordLogo from '../assets/projects/Stanford.png';
 import presenceLogo from '../assets/projects/Presence.png';
+import a16zLogo from '../assets/projects/a16z.png';
 
 const About: React.FC = () => {
   const [isMobile, setIsMobile] = useState(false);
@@ -60,6 +61,36 @@ const About: React.FC = () => {
               EXPERIENCE
             </h2>
             <div className="space-y-6">
+              {/* a16z */}
+              <div
+                className="border-4 border-[var(--accent)] bg-[var(--panel)] p-6"
+                style={{
+                  fontFamily: '"Press Start 2P", cursive',
+                  color: 'var(--accent)',
+                  lineHeight: '1.8'
+                }}
+              >
+                <div className="flex items-start gap-4 mb-3">
+                  <img
+                    src={a16zLogo}
+                    alt="a16z logo"
+                    className="w-20 h-12 object-cover pixelated flex-shrink-0"
+                    style={{
+                      imageRendering: 'pixelated',
+                      filter: 'var(--glow-drop)'
+                    }}
+                  />
+                  <div className="flex-1">
+                    <h3 className="text-lg md:text-xl mb-1">PARTNER, ENGINEERING</h3>
+                    <p className="text-xs opacity-80">Andreessen Horowitz (a16z)</p>
+                    <p className="text-xs opacity-80">2026-Present</p>
+                  </div>
+                </div>
+                <ul className="text-xs md:text-sm space-y-2 mt-4 list-none">
+                  <li>• Working for the people who created JavaScript and Mozilla.</li>
+                </ul>
+              </div>
+
               {/* Presence */}
               <div
                 className="border-4 border-[var(--accent)] bg-[var(--panel)] p-6"
