@@ -1,0 +1,27 @@
+.studio-demo { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 55% 46%, #263136 0%, #121b20 48%, #090e12 100%); color: #f3eee5; font-family: Arial, sans-serif; }
+.studio-scene, .studio-webgl, .studio-css { position: absolute; inset: 0; width: 100%; height: 100%; }
+.studio-webgl { z-index: 2; touch-action: none; }
+.studio-css { z-index: 1; pointer-events: none; }
+.studio-monitor { width: 1280px; height: 1024px; background: #090e12; padding: 28px; box-sizing: border-box; pointer-events: none; backface-visibility: hidden; }
+.studio-monitor iframe { width: 100%; height: 100%; border: 0; background: #090e12; }
+.studio-header { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: start; gap: 24px; padding: 34px 42px; pointer-events: none; background: linear-gradient(#090e12aa, transparent); }
+.studio-eyebrow { font-size: 10px; letter-spacing: 3px; color: #b4bdbb; }
+.studio-header h1 { font-family: Georgia, serif; font-size: clamp(26px, 3vw, 44px); font-weight: 400; margin: 12px 0 8px; letter-spacing: -1.2px; }
+.studio-header p { color: #a8b5b6; font-size: 13px; }
+.studio-standard { pointer-events: auto; flex-shrink: 0; border: 1px solid #ffffff30; padding: 11px 15px; border-radius: 6px; font-size: 12px; color: #ece6da; text-decoration: none; background: #111a20a0; }
+.studio-footer { position: absolute; bottom: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; flex-direction: column; padding: 24px 16px 18px; gap: 14px; pointer-events: none; background: linear-gradient(transparent, #090e12d9); }
+.studio-hint { color: #d0d6d4; font-size: 12px; text-align: center; }
+.studio-views { display: flex; gap: 4px; background: #111a20e8; padding: 6px; border: 1px solid #ffffff24; border-radius: 10px; pointer-events: auto; backdrop-filter: blur(16px); }
+.studio-views button { display: flex; align-items: center; gap: 10px; padding: 13px 20px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #bcc8c7; font-size: 12px; cursor: pointer; }
+.studio-views button span { font-size: 9px; opacity: .5; }
+.studio-views button[aria-pressed='true'] { background: #e5d3ad; color: #202b2b; }
+.studio-views button:hover:not(:disabled):not([aria-pressed='true']) { background: #ffffff12; color: white; }
+.studio-views button:disabled { opacity: .45; cursor: wait; }
+.studio-credit { font-size: 10px; color: #9ca9a8; text-align: center; }
+.studio-credit a { pointer-events: auto; color: inherit; text-underline-offset: 3px; }
+.studio-loading { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; background: #0c1319e8; text-align: center; padding: 30px; }
+.studio-loading span { font: 28px Georgia, serif; }
+.studio-loading p { font-size: 13px; color: #b9c6c4; max-width: 360px; }
+.studio-loading button { padding: 10px 18px; background: #e5d3ad; color: #202b2b; border-radius: 6px; }
+.studio-demo a:focus-visible, .studio-demo button:focus-visible { outline: 2px solid #e5d3ad; outline-offset: 4px; }
+@media (max-width: 600px) { .studio-header { padding: 22px 20px; gap: 12px; } .studio-header h1 { max-width: 210px; } .studio-header p { max-width: 180px; line-height: 1.5; } .studio-eyebrow { font-size: 8px; letter-spacing: 1.6px; } .studio-standard { font-size: 10px; padding: 10px; } .studio-views button { padding: 12px 13px; gap: 7px; font-size: 11px; } .studio-hint { font-size: 11px; } }

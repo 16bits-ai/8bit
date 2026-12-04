@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import Layout from './components/Layout';
 import Home from './pages/Home';
@@ -8,6 +8,8 @@ import Terminal from './pages/Terminal';
 import Game from './pages/Game';
 import Gadgets from './pages/Gadgets';
 import Document from './pages/Document';
+
+const StudioDemo = lazy(() => import('./pages/StudioDemo'));
 
 function RedirectHandler() {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ function App() {
     <BrowserRouter>
       <RedirectHandler />
       <Routes>
+        <Route path="/3d" element={<Suspense fallback={<div style={{ padding: 32 }}>Loading studio…</div>}><StudioDemo /></Suspense>} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="about" element={<About />} />

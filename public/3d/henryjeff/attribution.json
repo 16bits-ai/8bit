@@ -1,0 +1,125 @@
+{
+  "author": "Henry Heffernan",
+  "repository": "https://github.com/henryjeff/portfolio-website",
+  "commit": "c53c5a50183655eb83d70048403a5084f5d1214c",
+  "licenseFile": "LICENSE.txt",
+  "purpose": "Temporary reference assets for the personal website 3D prototype.",
+  "selection": "Exported scene models and baked textures, environment maps, UI icons, monitor cursors and compressed monitor textures. Audio, videos, uncompressed monitor textures and personal branding images are excluded.",
+  "files": [
+    {
+      "path": "models/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "models/Computer/baked_computer.jpg",
+      "bytes": 1028335,
+      "sha256": "2ea48b3d9e135a1d901645925249643fd828d9d26af513281e659142f61e6376"
+    },
+    {
+      "path": "models/Computer/computer_setup.glb",
+      "bytes": 113236,
+      "sha256": "5b7ecb5d0d1c21ab1253fc57b64f235f4040ba0751cfe0ff204141deb1dbc236"
+    },
+    {
+      "path": "models/Decor/baked_decor.jpg",
+      "bytes": 1030172,
+      "sha256": "13892d8a736efdee0466545523cad9900d21dd023701a03983d1fda87032e667"
+    },
+    {
+      "path": "models/Decor/baked_decor_modified.jpg",
+      "bytes": 892793,
+      "sha256": "7d8fbbfa314a360905485f36ebfd2416e178c6e19925dd4ebd4f0a248197aa3d"
+    },
+    {
+      "path": "models/Decor/decor.glb",
+      "bytes": 84540,
+      "sha256": "b25f99d3fbf42cb54009c398b61eed86b78679f426800237daa5077c7a46c832"
+    },
+    {
+      "path": "models/World/baked_environment.jpg",
+      "bytes": 768436,
+      "sha256": "63c353baf84c4f6d9665d5d2db030593a9e306d7730fdb8dad409a62b186a2b7"
+    },
+    {
+      "path": "models/World/environment.glb",
+      "bytes": 95452,
+      "sha256": "817a3daf8da639268bcd57327277919888432e6e53a75a4201e7c2788b329672"
+    },
+    {
+      "path": "textures/UI/camera.svg",
+      "bytes": 752,
+      "sha256": "38436449fca9f3817aaff2930365497ff5e300669f21873b4fe65c4e98b6ce88"
+    },
+    {
+      "path": "textures/UI/mouse.svg",
+      "bytes": 751,
+      "sha256": "60ee7bd908c1fc442b146aed2cf74f2b4fd159d7156bce15bfeb11637cf212df"
+    },
+    {
+      "path": "textures/UI/volume_off.svg",
+      "bytes": 1266,
+      "sha256": "bb22b028fe3fae1640b45670cd07b6d904c7c095a4b1f1531922da348097be77"
+    },
+    {
+      "path": "textures/UI/volume_on.svg",
+      "bytes": 1294,
+      "sha256": "c011562a27c1e99ad132e769ba7bbdf6b55829bbb0dfffca61ac39812e07c0f6"
+    },
+    {
+      "path": "textures/environmentMap/nx.jpg",
+      "bytes": 195807,
+      "sha256": "57f73ba71e276a461dd70e083280536b94c1a2e9ac8edb5a6f861293aa1f43fc"
+    },
+    {
+      "path": "textures/environmentMap/ny.jpg",
+      "bytes": 215578,
+      "sha256": "d209a134d638e227c52f0b58b0412d0d5d8a764f7040afbe9407bf4b0ed22b0d"
+    },
+    {
+      "path": "textures/environmentMap/nz.jpg",
+      "bytes": 252692,
+      "sha256": "fc94693074f7714d44a5c63e04ce7d0f7e33a337963c3123c350bbab00711c4c"
+    },
+    {
+      "path": "textures/environmentMap/px.jpg",
+      "bytes": 202089,
+      "sha256": "a0e41bf990b0e9a04285af18623f8faf8820ae56151c0f6ec5a3e42c1236ebf7"
+    },
+    {
+      "path": "textures/environmentMap/py.jpg",
+      "bytes": 206023,
+      "sha256": "7322f97ee59ab85fefd0b866312d89694ae15ef8106d5b708f55ea6d3bd005a3"
+    },
+    {
+      "path": "textures/environmentMap/pz.jpg",
+      "bytes": 243461,
+      "sha256": "b0eb9498661c5a6a95b625a74c61c48a26bd72f67a407880e4d4cb98c84c1e9d"
+    },
+    {
+      "path": "textures/monitor/cursors/cursor.png",
+      "bytes": 353,
+      "sha256": "8574f456fd2c46501e74055b8b2dfd8ee3215a25c8aa3e9aa99b12e75f00a3eb"
+    },
+    {
+      "path": "textures/monitor/cursors/cursor.svg",
+      "bytes": 1220,
+      "sha256": "7fd690dc751a63a29ac809e5b2685860c9d4ddae7a5509a408d3275d3d694025"
+    },
+    {
+      "path": "textures/monitor/layers/compressed/reflection-compressed.png",
+      "bytes": 127396,
+      "sha256": "ae5bfbaea7b7b92ff0ead75a27e5bbbc6c31380b0d271cce0ebfa5a8fdede582"
+    },
+    {
+      "path": "textures/monitor/layers/compressed/shadow-compressed.png",
+      "bytes": 67055,
+      "sha256": "054d30f0b51b79a8a5c557cc94ea08962c7649be3363e1cc3b3f4d48ee23ad34"
+    },
+    {
+      "path": "textures/monitor/layers/compressed/smudges.jpg",
+      "bytes": 292727,
+      "sha256": "40a193b51032669561dec6e10aff6e049cd9df1527a9e2cfe17fc3569933d716"
+    }
+  ]
+}
